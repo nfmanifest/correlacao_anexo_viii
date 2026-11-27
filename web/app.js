@@ -59,7 +59,13 @@
 
   const LOC_ORDER = ['Local da prestação', 'Domicílio principal do adquirente', 'Local do imóvel',
     'Local da entrega ou da disponibilização', 'Local do evento', 'Domicílio principal do adquirente (matriz)', 'Via explorada'];
-  const INCX = { '100101': ['100101', '100102', '100201'], '100301': ['100301', '100302', '100401'], '100501': ['100501', '100502', '100601'] };
+  const INCX = D.regra10 || {};
+  const SN = D.ativSN || {};
+  const snChip = code => {
+    const c = el('span', 'snchip' + (code === 'IMP' ? ' imp' : ''), 'SN ' + code);
+    c.title = SN[code] || '';
+    return c;
+  };
   const indopLocal = code => ((D.indop || {})[code] || {}).l || '';
 
   /* ---------- índice ---------- */
@@ -266,7 +272,7 @@
     draw(LIM);
     return box;
   }
-  function branchNode(b, query) {
+  function branchNode(b, query, varios) {
     if (!b.i) {
       const g = el('div', 'gap');
       g.innerHTML = '<b>Sem indOp, sem local de incidência e sem cClassTrib.</b> É a única linha do anexo sem nenhuma correlação — linha 1348 da planilha.';
@@ -431,6 +437,8 @@
       const ind = rt.r.filter(b => b.i).length;
       if (ind) parts.push(ind + ' indOp');
       hd.appendChild(el('span', 'meta', parts.join(' · ')));
+      const sns = [...new Set(rt.r.map(b => b.sn).filter(Boolean))];
+      if (sns.length === 1) hd.appendChild(snChip(sns[0]));
       card.appendChild(hd);
 
       const flow = el('div', 'flow');
@@ -447,9 +455,10 @@
       right.appendChild(lbls);
 
       const br = el('div', 'branches');
+      const varios = sns.length > 1;  // enquadramento no Simples varia dentro da rota
       rt.r.forEach(b => {
         const row = el('div', 'branch'), g = el('div', 'bgrid');
-        g.appendChild(branchNode(b, query));
+        g.appendChild(branchNode(b, query, varios));
         if (b.c.length) {
           const cl = el('div', 'ccs');
           cl.appendChild(el('div', 'mobile-stage-label lbl4', 'cClassTrib · como tributa'));
@@ -506,20 +515,21 @@
   $('#source-anexo').textContent = D.meta.fonte_anexo + ' (' + D.meta.versao + ')';
   $('#source-cclass').textContent = D.meta.fonte_cc;
   $('#foot').textContent =
-    'Fonte: ' + D.meta.fonte_anexo + ', a aba REGRA inc. X do mesmo arquivo e ' + D.meta.fonte_cc + '. ' +
-    'Esta consulta reproduz o Anexo VIII ' + D.meta.versao + ' e preserva os códigos indOp do Anexo VII v1.01.00 usados na correlação original. ' +
-    'A NT 009/2026 publicou o Anexo VII v1.02.00; não houve nova publicação correspondente do Anexo VIII nesta base. ' +
-    'Lacunas da planilha aparecem marcadas em vermelho no fluxo.';
+    'Fonte: ' + D.meta.fonte_anexo + ', a aba da regra do grupo 10 do mesmo arquivo e ' + D.meta.fonte_cc + '. ' +
+    'Esta consulta reproduz o Anexo VIII ' + D.meta.versao + ' sem alterar códigos. ' +
+    'As divergências da origem — indOp com dois locais, nome de cClassTrib trocado, lacunas — ' +
+    'aparecem marcadas no fluxo e nas tabelas de apoio, não corrigidas em silêncio.';
 
   /* ---------- tabelas de apoio ---------- */
   let refDone = false;
   function filterRef() {
     if (!refDone) return;
     const query = $('#refq').value.trim();
-    const filterTable = (table, count, noun) => {
+    const filterTable = (table, count, noun, apenasUsados) => {
       const rows = [...table.querySelectorAll('tbody tr')];
       let visible = 0;
       rows.forEach(row => {
+        if (apenasUsados && row.dataset.usado === '0') { row.hidden = true; return; }
         const show = !query || terms(query).every(term => {
           const packedTerm = compact(term);
           return row.dataset.search.includes(term) || (packedTerm && row.dataset.packed.includes(packedTerm));
@@ -529,36 +539,87 @@
       count.textContent = query ? visible + ' de ' + rows.length + ' ' + noun : rows.length + ' ' + noun;
     };
     filterTable($('#indtbl'), $('#ind-count'), 'códigos');
-    filterTable($('#cctbl'), $('#cc-count'), 'classificações');
+    filterTable($('#cctbl'), $('#cc-count'), 'classificações', $('#ccusados') && $('#ccusados').checked);
+    if ($('#sntbl')) filterTable($('#sntbl'), $('#sn-count'), 'enquadramentos');
   }
   function renderRef() {
     if (refDone) return; refDone = true;
+    const marcar = tr => { tr.dataset.search = norm(tr.textContent); tr.dataset.packed = compact(tr.textContent); };
 
     const it = $('#indtbl');
-    it.innerHTML = '<thead><tr><th>indOp</th><th>Local de incidência do IBS e da CBS</th></tr></thead>';
+    it.innerHTML = '<thead><tr><th>indOp</th><th>Local de incidência do IBS e da CBS</th><th style="text-align:right">Linhas</th></tr></thead>';
     const ib = el('tbody');
     Object.keys(D.indop).sort().forEach(code => {
-      const tr = el('tr');
-      tr.append(el('td', 'k3', code), el('td', null, D.indop[code].l));
-      tr.dataset.search = norm(tr.textContent); tr.dataset.packed = compact(tr.textContent);
-      ib.appendChild(tr);
+      const o = D.indop[code], tr = el('tr');
+      const local = el('td', null, o.l);
+      if (o.alt) {
+        tr.classList.add('alerta');
+        const nota = el('span', 'nota');
+        nota.textContent = 'A origem também traz ' +
+          o.alt.map(([texto, n]) => '“' + texto + '” em ' + n + (n === 1 ? ' linha' : ' linhas')).join(' e ') +
+          '. Confira o local na legislação antes de usar.';
+        local.appendChild(nota);
+      }
+      tr.append(el('td', 'k3', code), local, el('td', 'num', nf(o.q || 0)));
+      marcar(tr); ib.appendChild(tr);
     });
     it.appendChild(ib);
 
+    const mx = $('#mxtbl');
+    if (mx) {
+      mx.innerHTML = '<thead><tr><th></th><th>Onerosa · adquirente no país</th>' +
+        '<th>Onerosa · adquirente no exterior</th><th>Não onerosa</th></tr></thead>';
+      const mb = el('tbody');
+      Object.keys(INCX).sort().forEach(base => {
+        const tr = el('tr'), th = el('th', 'rowh', 'Família ' + base.slice(2, 4));
+        tr.appendChild(th);
+        INCX[base].forEach(c => tr.appendChild(el('td', null, c || '—')));
+        mb.appendChild(tr);
+      });
+      mx.appendChild(mb);
+    }
+
     const t = $('#cctbl');
-    t.innerHTML = '<thead><tr><th>cClassTrib</th><th>CST</th><th>Tratamento</th><th>Nome</th><th>LC 214/25</th></tr></thead>';
+    t.innerHTML = '<thead><tr><th>cClassTrib</th><th>CST</th><th>Tratamento</th><th>Nome</th>' +
+      '<th>LC 214/25</th><th>Nesta correlação</th></tr></thead>';
     const tb = el('tbody');
-    Object.keys(D.cclass).sort().forEach(code => {
-      const o = D.cclass[code], tr = el('tr');
+    const todos = D.cclassTodos || D.cclass;
+    Object.keys(todos).sort().forEach(code => {
+      const o = todos[code], usado = o.u || D.cclass[code], tr = el('tr');
+      const nome = el('td', null, (D.cclass[code] || o).n);
+      const div = (D.cclass[code] || {}).div;
+      if (div) { tr.classList.add('alerta'); const nota = el('span', 'nota'); nota.textContent = div; nome.appendChild(nota); }
       tr.append(el('td', 'k', code), el('td', 'k2', o.cst || '—'), el('td', null, o.dcst || '—'),
-                el('td', null, o.n), el('td', 'k2', o.art || '—'));
-      tr.dataset.search = norm(tr.textContent); tr.dataset.packed = compact(tr.textContent);
-      tb.appendChild(tr);
+                nome, el('td', 'k2', o.art || '—'),
+                el('td', 'flag' + (usado ? '' : ' off'), usado ? 'sim · ' + nf((D.cclass[code] || {}).q || 0) + ' linhas' : '—'));
+      tr.dataset.usado = usado ? '1' : '0';
+      marcar(tr); tb.appendChild(tr);
     });
     t.appendChild(tb);
+
+    const sn = $('#sntbl');
+    if (sn) {
+      sn.innerHTML = '<thead><tr><th>COD_ATIV_SN</th><th>Enquadramento no Simples Nacional</th></tr></thead>';
+      const sb = el('tbody');
+      Object.keys(SN).sort((a, b) => (+a || 99) - (+b || 99)).forEach(code => {
+        const tr = el('tr');
+        const desc = el('td', null, SN[code]);
+        if (!/^\d+$/.test(code)) {
+          tr.classList.add('alerta');
+          const nota = el('span', 'nota');
+          nota.textContent = 'Valor de texto numa coluna de código. O campo cAtvSN da DPS aceita 7 a 14 e 90, ' +
+            'então este valor não pode ser transportado como está.';
+          desc.appendChild(nota);
+        }
+        tr.append(el('td', 'k3', code), desc);
+        marcar(tr); sb.appendChild(tr);
+      });
+      sn.appendChild(sb);
+    }
     filterRef();
   }
   $('#refq').addEventListener('input', filterRef);
+  if ($('#ccusados')) $('#ccusados').addEventListener('change', filterRef);
 
   function activateTab(t, scroll = true) {
       document.querySelectorAll('.tab').forEach(x => {

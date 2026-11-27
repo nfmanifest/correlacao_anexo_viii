@@ -84,38 +84,38 @@
     </div>
     <div class="jump">
       <a href="#s-ind">indOp e local de incidência</a>
-      <a href="#s-x">Regra do inciso X</a>
+      <a href="#s-x">Regra do grupo 10</a>
       <a href="#s-cc">cClassTrib e CST</a>
+      <a href="#s-sn">Atividades do Simples</a>
       <a href="#s-fontes">Fontes e ressalvas</a>
     </div>
 
     <div class="sec" id="s-ind">
       <h2>indOp e o local de incidência que cada um determina</h2>
-      <p class="cap">Tabela baseada no art. 11 da LC 214/2025. O mesmo indOp sempre aponta para o mesmo local.</p>
+      <p class="cap">Tabela baseada no art. 11 da LC 214/2025, montada a partir do próprio anexo. Dois códigos aparecem com mais de um local na origem e estão marcados: nesses casos o anexo se contradiz e o local precisa ser conferido na legislação.</p>
       <p class="table-count" id="ind-count" aria-live="polite"></p>
       <div class="tblwrap"><table class="data" id="indtbl"></table></div>
     </div>
 
     <div class="sec" id="s-x">
       <h2>Regra do inciso X — indOp do grupo 10</h2>
-      <p class="cap">A tabela de correlação sempre traz a variante de prestação onerosa com adquirente no país. As outras combinações trocam o código.</p>
-      <div class="mtx">
-        <table class="mx">
-          <thead><tr><th></th><th>Onerosa · adquirente no país</th><th>Onerosa · adquirente no exterior</th><th>Não onerosa</th></tr></thead>
-          <tbody>
-            <tr><th class="rowh">Família 01</th><td>100101</td><td>100102</td><td>100201</td></tr>
-            <tr><th class="rowh">Família 03</th><td>100301</td><td>100302</td><td>100401</td></tr>
-            <tr><th class="rowh">Família 05</th><td>100501</td><td>100502</td><td>100601</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p class="cap">A correlação sempre traz a variante de prestação onerosa com adquirente no país. As outras combinações trocam o código. Lida da aba <span class="mono">REGRA OP NÃO ONE_EXT</span> do próprio anexo.</p>
+      <div class="mtx"><table class="mx" id="mxtbl"></table></div>
     </div>
 
     <div class="sec" id="s-cc">
-      <h2>cClassTrib, com o CST e o tratamento de cada um</h2>
-      <p class="cap">O CST e o tratamento vêm da tabela oficial de classificação tributária do IBS e da CBS. A NFS-e exige os dois campos juntos.</p>
+      <h2>cClassTrib da reforma, com o CST e o tratamento de cada um</h2>
+      <p class="cap">A tabela oficial de classificação tributária do IBS e da CBS, inteira — não só os códigos que a correlação usa. A NFS-e exige o CST e o cClassTrib juntos.</p>
+      <label class="ref-toggle"><input type="checkbox" id="ccusados"> Mostrar só os que aparecem nesta correlação</label>
       <p class="table-count" id="cc-count" aria-live="polite"></p>
       <div class="tblwrap"><table class="data" id="cctbl"></table></div>
+    </div>
+
+    <div class="sec" id="s-sn">
+      <h2>Atividade no Simples Nacional</h2>
+      <p class="cap">Coluna que entrou na v1.02.00 do anexo: o enquadramento de cada correlação no Simples, no mesmo domínio do campo <span class="mono">cAtvSN</span> da DPS.</p>
+      <p class="table-count" id="sn-count" aria-live="polite"></p>
+      <div class="tblwrap"><table class="data" id="sntbl"></table></div>
     </div>
 
     <div class="sec" id="s-fontes">
@@ -123,10 +123,11 @@
       <p class="cap">A página reorganiza os arquivos oficiais para facilitar a leitura. Ela não cria correlações nem substitui a validação da legislação aplicável ao caso concreto.</p>
       <div class="source-card">
         <dl>
-          <div><dt>Correlação</dt><dd id="source-anexo">Anexo VIII v1.01.00</dd></div>
+          <div><dt>Correlação</dt><dd id="source-anexo">Anexo VIII</dd></div>
           <div><dt>Classificação tributária</dt><dd id="source-cclass">Tabela oficial de CST e cClassTrib</dd></div>
           <div><dt>Status oficial</dt><dd>O portal da NFS-e apresenta o Anexo VIII como um trabalho inicial, ainda em desenvolvimento, e informa que não há regras de negócio baseadas nele no Piloto RTC nem em Produção.</dd></div>
-          <div><dt>Relação entre as versões</dt><dd>Esta consulta reproduz o Anexo VIII v1.01.00, publicado com os códigos indOp do Anexo VII v1.01.00. A NT 009/2026 atualizou o Anexo VII para a v1.02.00. Como o Anexo VIII não foi republicado depois dessa atualização, a consulta preserva a correlação original sem substituir códigos por conta própria.</dd></div>
+          <div><dt>O que mudou na v1.02.00</dt><dd>As colunas "PS onerosa" e "Adquirente no exterior" deram lugar ao enquadramento no Simples Nacional. Entraram o subitem 99.05.01, cinco indOp — três de imóvel e a família 13, de gás natural — e quatro cClassTrib, entre eles o 221001, de alíquota fixa proporcional. O local de incidência ganhou granularidade: onde antes se lia apenas "local da prestação", agora se distingue dentro e fora do estabelecimento do prestador.</dd></div>
+          <div><dt>Divergências preservadas</dt><dd>Os indOp 030101 e 070101 aparecem na origem com dois locais diferentes, e o cClassTrib 200042 vem com o nome do 200041. A consulta mostra o que o anexo traz e sinaliza a divergência, sem escolher um lado.</dd></div>
           <div><dt>Lacunas da origem</dt><dd>Campos ausentes na planilha são preservados e destacados em vermelho. Nenhum código é inferido para preencher lacunas.</dd></div>
         </dl>
         <a class="official-link" href="https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc" target="_blank" rel="noopener noreferrer">Abrir documentação técnica oficial <span aria-hidden="true">↗</span></a>

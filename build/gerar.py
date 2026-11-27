@@ -31,19 +31,31 @@ REFERENCIAS = RAIZ / "referencias"
 SAIDA = RAIZ.parent / "web" / "data" / "anexo8.json"
 
 ABA_CORRELACAO = "tabela geral"
-ABA_REGRA = "REGRA inc. X"
+# A aba da regra do grupo 10 mudou de nome entre a v1.01.00 e a v1.02.00.
+ABAS_REGRA = ("REGRA OP NÃO ONE_EXT", "REGRA inc. X")
 
-# Grafias que a planilha usa para o mesmo local de incidência.
+# Grafias que a planilha usa para o mesmo local de incidência. "local da prestação"
+# sozinho fica à parte de propósito: na v1.02.00 ele aparece em 7 linhas de um indOp
+# cujas outras 54 trazem "local da entrega ou retirada do bem", e colapsar os dois
+# esconderia a divergência em vez de registrá-la.
 LOCAL_CANONICO = {
     "local da entrega ou da disponibilizacao": "Local da entrega ou da disponibilização",
     "local da entrega ou disponibilizacao": "Local da entrega ou da disponibilização",
+    "local da entrega ou retirada do bem": "Local da entrega ou retirada do bem",
     "domicilio principal do adquirente (estabelecimento matriz)": "Domicílio principal do adquirente (matriz)",
     "domicilio principal do adquirente": "Domicílio principal do adquirente",
     "local do imovel": "Local do imóvel",
     "local da prestacao": "Local da prestação",
+    "local da prestacao no estabelecimento do fornecedor (prestador)": "Local da prestação, no estabelecimento do prestador",
+    "local da prestacao diverso do estabelecimento do fornecedor": "Local da prestação, fora do estabelecimento do prestador",
+    "local da prestacao (porto)": "Local da prestação (porto)",
     "local do evento": "Local do evento",
     "local evento": "Local do evento",
+    "local do inicio do transporte": "Local do início do transporte",
+    "local de inicio do transporte": "Local do início do transporte",
     "via explorada": "Via explorada",
+    "local do estabelecimento principal do fornecedor (gas natural)": "Local do estabelecimento principal do fornecedor (gás natural)",
+    "local do estabelecimento principal do adquirente (gas natural)": "Local do estabelecimento principal do adquirente (gás natural)",
 }
 
 # Conectivos que voltam para minúscula ao normalizar a caixa das descrições.
@@ -125,11 +137,7 @@ def achar_fonte(padrao: str) -> Path:
     return encontrados[-1]
 
 
-def ler_correlacao(caminho: Path) -> list[dict]:
-    """Desfaz as mesclagens: cada linha passa a valer sozinha."""
-    planilha = openpyxl.load_workbook(caminho)
-    aba = planilha[ABA_CORRELACAO]
-    colunas = 10
+def _desmesclar(aba, colunas: int) -> list[list]:
     grade = [[None] * (colunas + 1)]
     grade += [[None] + [aba.cell(l, c).value for c in range(1, colunas + 1)] for l in range(1, aba.max_row + 1)]
     for faixa in aba.merged_cells.ranges:
@@ -139,10 +147,25 @@ def ler_correlacao(caminho: Path) -> list[dict]:
         for l in range(faixa.min_row, faixa.max_row + 1):
             for c in range(faixa.min_col, min(faixa.max_col, colunas) + 1):
                 grade[l][c] = topo
+    return grade
 
-    linhas = []
+
+def ler_correlacao(caminho: Path) -> tuple[list[dict], int]:
+    """Desfaz as mesclagens: cada linha passa a valer sozinha.
+
+    A v1.02.00 trocou as colunas E e F: onde havia "PS ONEROSA?" e "ADQ EXTERIOR?"
+    agora há o código e a descrição do enquadramento no Simples Nacional.
+    Devolve também quantas linhas da área usada estavam inteiramente vazias.
+    """
+    aba = openpyxl.load_workbook(caminho)[ABA_CORRELACAO]
+    grade = _desmesclar(aba, 10)
+
+    linhas, fantasmas = [], 0
     for numero in range(2, aba.max_row + 1):
         g = grade[numero]
+        if not any(g[1:11]):
+            fantasmas += 1
+            continue
         local_bruto = texto_limpo(g[8])
         linhas.append(
             {
@@ -151,15 +174,40 @@ def ler_correlacao(caminho: Path) -> list[dict]:
                 "item_desc": caixa_de_sentenca(texto_limpo(g[2])),
                 "nbs": texto_limpo(g[3]) or None,
                 "nbs_desc": texto_limpo(g[4]),
-                "onerosa": "S" if texto_limpo(g[5]).upper() == "S" else None,
-                "adq_exterior": texto_limpo(g[6]).upper() or None,
+                "ativ_sn": codigo(g[5], 0),
+                "ativ_sn_desc": texto_limpo(g[6]),
                 "indop": codigo(g[7], 6),
+                "local_bruto": local_bruto or None,
                 "local": LOCAL_CANONICO.get(sem_acento(local_bruto)) if local_bruto else None,
                 "cclass": codigo(g[9], 6),
                 "cclass_nome": texto_limpo(g[10]) or None,
             }
         )
-    return linhas
+    return linhas, fantasmas
+
+
+def ler_regra_grupo_10(caminho: Path) -> dict[str, list[str]]:
+    """A matriz do grupo 10: prestação onerosa x adquirente no exterior.
+
+    O conteúdo é o mesmo nas duas versões, mas a v1.02.00 renomeou a aba e inseriu
+    uma linha de título, então a matriz é localizada pela célula "SIM" em vez de por
+    posição fixa.
+    """
+    planilha = openpyxl.load_workbook(caminho)
+    aba = next((planilha[n] for n in ABAS_REGRA if n in planilha.sheetnames), None)
+    if aba is None:
+        return {}
+    grade = _desmesclar(aba, 6)
+    base = next((l for l in range(1, aba.max_row + 1) if texto_limpo(grade[l][1]).upper() == "SIM"), None)
+    if base is None:
+        return {}
+    familias = {}
+    for deslocamento in range(3):
+        linha = grade[base + deslocamento]
+        onerosa_pais = codigo(linha[2], 6)
+        if onerosa_pais:
+            familias[onerosa_pais] = [onerosa_pais, codigo(linha[3], 6), codigo(linha[5], 6)]
+    return familias
 
 
 def ler_classificacao(caminho: Path) -> dict[str, dict]:
@@ -185,26 +233,32 @@ def ler_classificacao(caminho: Path) -> dict[str, dict]:
 
 
 def montar_rotas(linhas: list[dict]) -> dict[str, list[dict]]:
-    """Agrupa os NBS de um subitem que compartilham exatamente os mesmos ramos indOp→cClassTrib.
+    """Agrupa os NBS de um subitem que compartilham exatamente os mesmos ramos.
 
-    É o que as mesclagens da planilha tentam expressar. Um NBS sem código entra pela descrição,
-    prefixada com '§', para não se confundir com um código real.
+    É o que as mesclagens da planilha tentam expressar. Um ramo é um indOp com os
+    cClassTrib que ele admite e o enquadramento no Simples; o enquadramento entra na
+    assinatura porque em 10 pares (subitem, NBS) ele varia dentro do próprio par.
+    Um NBS sem código entra pela descrição, prefixada com '§'.
     """
     por_item = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(set)))
     for linha in linhas:
         chave_nbs = linha["nbs"] or ("§" + linha["nbs_desc"])
-        por_item[linha["item"]][chave_nbs][linha["indop"]].add(linha["cclass"])
+        ramo = (linha["indop"] or "", linha["ativ_sn"] or "")
+        por_item[linha["item"]][chave_nbs][ramo].add(linha["cclass"])
 
     rotas = {}
     for item, por_nbs in por_item.items():
         assinaturas = collections.defaultdict(list)
         for nbs, ramos in por_nbs.items():
             assinatura = tuple(
-                sorted((indop or "", tuple(sorted(c for c in cc if c))) for indop, cc in ramos.items())
+                sorted((indop, sn, tuple(sorted(c for c in cc if c))) for (indop, sn), cc in ramos.items())
             )
             assinaturas[assinatura].append(nbs)
         lista = [
-            {"nbs": sorted(nbs), "r": [{"i": indop, "c": list(cc)} for indop, cc in assinatura]}
+            {
+                "nbs": sorted(nbs),
+                "r": [{"i": indop or None, "sn": sn or None, "c": list(cc)} for indop, sn, cc in assinatura],
+            }
             for assinatura, nbs in assinaturas.items()
         ]
         lista.sort(key=lambda r: (-len(r["nbs"]), r["nbs"][0]))
@@ -212,7 +266,7 @@ def montar_rotas(linhas: list[dict]) -> dict[str, list[dict]]:
     return rotas
 
 
-def conferir(linhas, classificacao, indop_local) -> list[str]:
+def conferir(linhas, classificacao, fantasmas) -> list[str]:
     avisos = []
 
     sem_nbs = [l["linha"] for l in linhas if not l["nbs"]]
@@ -223,17 +277,32 @@ def conferir(linhas, classificacao, indop_local) -> list[str]:
     if sem_correlacao:
         avisos.append(f"{len(sem_correlacao)} linhas sem indOp e sem cClassTrib: {sem_correlacao}")
 
-    sem_local = [l["linha"] for l in linhas if l["indop"] and not l["local"]]
-    if sem_local:
-        avisos.append(f"{len(sem_local)} linhas com indOp e sem local de incidência: {sem_local}")
+    sem_sn = [l["linha"] for l in linhas if not l["ativ_sn"]]
+    if sem_sn:
+        avisos.append(f"{len(sem_sn)} linhas sem COD_ATIV_SN: {sem_sn}")
 
-    divergentes = collections.defaultdict(set)
+    desconhecido = sorted({l["local_bruto"] for l in linhas if l["local_bruto"] and not l["local"]})
+    if desconhecido:
+        avisos.append(f"grafias de local de incidência não mapeadas em LOCAL_CANONICO: {desconhecido}")
+
+    # O mesmo indOp apontando para dois locais muda o município de incidência.
+    locais = collections.defaultdict(collections.Counter)
     for linha in linhas:
         if linha["indop"] and linha["local"]:
-            divergentes[linha["indop"]].add(linha["local"])
-    conflitos = {k: sorted(v) for k, v in divergentes.items() if len(v) > 1}
-    if conflitos:
-        avisos.append(f"indOp apontando para mais de um local: {conflitos}")
+            locais[linha["indop"]][linha["local"]] += 1
+    for indop in sorted(locais):
+        if len(locais[indop]) > 1:
+            detalhe = ", ".join(f"{n}x {l!r}" for l, n in locais[indop].most_common())
+            minoria = locais[indop].most_common()[-1][0]
+            onde = [l["linha"] for l in linhas if l["indop"] == indop and l["local"] == minoria]
+            avisos.append(f"indOp {indop} aponta para mais de um local: {detalhe}\n    minoria nas linhas {onde}")
+
+    # O cAtvSN da DPS admite 7 a 14 e 90; "IMP" não pertence a esse domínio.
+    fora = collections.Counter(
+        l["ativ_sn"] for l in linhas if l["ativ_sn"] and not re.fullmatch(r"\d+", l["ativ_sn"])
+    )
+    if fora:
+        avisos.append(f"COD_ATIV_SN com valor não numérico (fora do domínio do cAtvSN): {dict(fora)}")
 
     ausentes = sorted({l["cclass"] for l in linhas if l["cclass"]} - set(classificacao))
     if ausentes:
@@ -242,25 +311,33 @@ def conferir(linhas, classificacao, indop_local) -> list[str]:
     for cc in sorted({l["cclass"] for l in linhas if l["cclass"]} & set(classificacao)):
         do_anexo = next(l["cclass_nome"] for l in linhas if l["cclass"] == cc)
         oficial = classificacao[cc]["nome"]
-        if not classificacao[cc]["truncado"] and sem_acento(do_anexo or "") != sem_acento(oficial):
-            avisos.append(f"cClassTrib {cc}: nome do Anexo VIII difere do oficial\n    anexo:   {do_anexo}\n    oficial: {oficial}")
+        a, b = sem_acento(do_anexo or ""), sem_acento(oficial)
+        # O anexo às vezes acrescenta a referência legal ao texto oficial; isso é
+        # detalhe a mais, não contradição.
+        if classificacao[cc]["truncado"] or a == b or a.startswith(b):
+            continue
+        if True:
+            avisos.append(
+                f"cClassTrib {cc}: nome do Anexo VIII difere do oficial"
+                f"\n    anexo:   {do_anexo}\n    oficial: {oficial}"
+            )
 
-    repetidas = collections.Counter(
-        (l["item"], l["nbs"], l["indop"], l["cclass"]) for l in linhas
-    )
-    redundantes = sum(n - 1 for n in repetidas.values() if n > 1)
-    if redundantes:
-        avisos.append(f"{redundantes} linhas são repetição exata de outra")
+    repetidas = collections.Counter((l["item"], l["nbs"], l["indop"], l["cclass"]) for l in linhas)
+    quais = [k for k, n in repetidas.items() if n > 1]
+    if quais:
+        total = sum(repetidas[k] - 1 for k in quais)
+        avisos.append(f"{total} linhas são repetição exata de outra, em {len(quais)} tuplas")
 
-    onerosa_faltando = [l["linha"] for l in linhas if (l["indop"] or "").startswith("10") and not l["onerosa"]]
-    if onerosa_faltando:
-        avisos.append(f"{len(onerosa_faltando)} linhas de indOp do grupo 10 sem 'PS onerosa': {onerosa_faltando}")
+    if fantasmas:
+        avisos.append(f"{fantasmas} linhas vazias na área usada da planilha (inflam contagens por max_row)")
 
     return avisos
 
 
 def main() -> None:
-    argumentos = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    argumentos = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     argumentos.add_argument("--validar", action="store_true", help="imprime a conferência de integridade")
     opcoes = argumentos.parse_args()
 
@@ -268,36 +345,49 @@ def main() -> None:
     fonte_classificacao = achar_fonte("TabelaClassificacaoTributaria*.xlsx")
     versao = re.search(r"_V(\d+\.\d+\.\d+)", fonte_anexo.name)
 
-    linhas = ler_correlacao(fonte_anexo)
+    linhas, fantasmas = ler_correlacao(fonte_anexo)
+    regra10 = ler_regra_grupo_10(fonte_anexo)
     classificacao = ler_classificacao(fonte_classificacao)
     grupos = json.loads((REFERENCIAS / "grupos-lc116.json").read_text(encoding="utf-8"))["grupos"]
     correcoes = json.loads((REFERENCIAS / "correcoes-cclasstrib.json").read_text(encoding="utf-8"))["correcoes"]
 
-    indop_local, cclass_nome, itens, nbs = {}, {}, {}, {}
+    indop_locais = collections.defaultdict(collections.Counter)
+    indop_local, cclass_nome, itens, nbs, ativ_sn = {}, {}, {}, {}, {}
     for linha in linhas:
         if linha["indop"] and linha["local"]:
+            indop_locais[linha["indop"]][linha["local"]] += 1
             indop_local.setdefault(linha["indop"], linha["local"])
         if linha["cclass"]:
             cclass_nome.setdefault(linha["cclass"], linha["cclass_nome"])
+        if linha["ativ_sn"]:
+            ativ_sn.setdefault(linha["ativ_sn"], linha["ativ_sn_desc"])
         itens.setdefault(linha["item"], linha["item_desc"])
         if linha["nbs"]:
             nbs.setdefault(linha["nbs"], linha["nbs_desc"])
 
     volume = collections.Counter(l["cclass"] for l in linhas if l["cclass"])
-    cclass = {}
-    for chave, nome in cclass_nome.items():
+
+    def registro_cc(chave, nome_padrao):
         oficial = classificacao.get(chave, {})
-        registro = {
-            "n": nome,
-            "q": volume[chave],
+        reg = {
+            "n": nome_padrao or oficial.get("nome") or chave,
             "cst": oficial.get("cst"),
             "dcst": oficial.get("tratamento"),
             "art": oficial.get("artigo"),
         }
         if chave in correcoes:
-            registro["n"] = correcoes[chave]["nome"]
-            registro["div"] = correcoes[chave]["nota"]
-        cclass[chave] = registro
+            reg["n"] = correcoes[chave]["nome"]
+            reg["div"] = correcoes[chave]["nota"]
+        return reg
+
+    # Os usados nesta correlação, com o volume de linhas.
+    cclass = {c: {**registro_cc(c, nome), "q": volume[c]} for c, nome in cclass_nome.items()}
+
+    # A tabela completa da reforma, usada ou não nesta correlação.
+    cclass_todos = {
+        c: {**registro_cc(c, classificacao[c]["nome"]), "u": 1 if c in cclass else 0}
+        for c in sorted(classificacao)
+    }
 
     rotas = montar_rotas(linhas)
     usados = sorted({item.split(".")[0] for item in rotas})
@@ -311,14 +401,27 @@ def main() -> None:
             "nbs": len(nbs),
             "indop": len(indop_local),
             "cclass": len(cclass),
+            "cclassTodos": len(cclass_todos),
             "rotas": sum(len(r) for r in rotas.values()),
             "fonte_anexo": fonte_anexo.name,
             "fonte_cc": fonte_classificacao.name,
         },
         "itens": itens,
         "nbs": nbs,
-        "indop": {k: {"l": v} for k, v in indop_local.items()},
+        # Quando a origem traz mais de um local para o mesmo indOp, 'l' é o
+        # majoritário e 'alt' guarda os demais, com a contagem de linhas.
+        "indop": {
+            k: {
+                "l": indop_locais[k].most_common(1)[0][0],
+                "q": sum(indop_locais[k].values()),
+                **({"alt": indop_locais[k].most_common()[1:]} if len(indop_locais[k]) > 1 else {}),
+            }
+            for k in indop_local
+        },
         "cclass": cclass,
+        "cclassTodos": cclass_todos,
+        "ativSN": ativ_sn,
+        "regra10": regra10,
         "locais": dict(collections.Counter(l["local"] for l in linhas if l["local"])),
         "grupos": {g: grupos.get(g, "Item " + g) for g in usados},
         "grupoN": {g: por_grupo[g] for g in usados},
@@ -331,10 +434,11 @@ def main() -> None:
     m = dados["meta"]
     print(f"{SAIDA.relative_to(RAIZ.parent)} — {SAIDA.stat().st_size // 1024} KB")
     print(f"  {m['versao']} · {m['linhas']} linhas · {m['subitens']} subitens · {m['nbs']} NBS")
-    print(f"  {m['indop']} indOp · {m['cclass']} cClassTrib · {m['rotas']} rotas")
+    print(f"  {m['indop']} indOp · {m['cclass']} cClassTrib usados de {m['cclassTodos']} · {m['rotas']} rotas")
+    print(f"  {len(ativ_sn)} códigos de atividade do Simples · {len(regra10)} famílias na regra do grupo 10")
 
     if opcoes.validar:
-        avisos = conferir(linhas, classificacao, indop_local)
+        avisos = conferir(linhas, classificacao, fantasmas)
         print(f"\nConferência — {len(avisos)} ponto(s) de atenção")
         for aviso in avisos:
             print(f"  · {aviso}")
