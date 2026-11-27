@@ -364,13 +364,23 @@
   let wt = null;
   function syncHeader() {
     const h = document.querySelector('header.top');
-    if (h) document.documentElement.style.setProperty('--hdr', Math.round(h.getBoundingClientRect().height) + 'px');
+    if (!h) return;
+    const hdr = Math.round(h.getBoundingClientRect().height);
+    const tb = document.querySelector('.query-toolbar');
+    const alto = tb ? Math.round(tb.getBoundingClientRect().height) : 0;
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--hdr', hdr + 'px');
+    /* Onde a coluna de subitens pode encostar: cabeçalho da página mais a
+       busca, que fica presa logo abaixo dele. */
+    raiz.setProperty('--stick', (hdr + alto) + 'px');
   }
   window.addEventListener('resize', () => { clearTimeout(wt); wt = setTimeout(() => { syncHeader(); wireUp(); }, 120); });
   if ('ResizeObserver' in window) {
     const hr = new ResizeObserver(syncHeader);
-    const h = document.querySelector('header.top');
-    if (h) hr.observe(h);
+    ['header.top', '.query-toolbar'].forEach(s => {
+      const n = document.querySelector(s);
+      if (n) hr.observe(n);
+    });
   }
   syncHeader();
 
@@ -661,7 +671,6 @@
         x.setAttribute('aria-selected', String(x === t));
         x.tabIndex = x === t ? 0 : -1;
       });
-      $('#toolbar').hidden = t.dataset.tab !== 'fluxo';
       $('#p-fluxo').hidden = t.dataset.tab !== 'fluxo';
       $('#p-ref').hidden = t.dataset.tab !== 'ref';
       if (t.dataset.tab === 'ref') renderRef(); else wireUp();

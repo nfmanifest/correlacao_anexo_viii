@@ -84,14 +84,17 @@ h1{font-size:17px;font-weight:600}
 main{padding-block:22px 56px}
 
 /* ---------- busca e filtros ---------- */
-.query-toolbar{margin:12px 0 14px;padding:12px 14px 14px;border:1px solid var(--line);
-  background:var(--surface)}
+/* Bloco único da consulta: a busca é o cabeçalho dele e fica presa no topo
+   enquanto o corpo rola. */
+.board{border:1px solid var(--line);background:var(--surface)}
+.query-toolbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,96px));z-index:12;
+  margin:0;padding:12px 14px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
 .toolbar-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:9px}
 .toolbar-head strong{font-size:12.5px;font-weight:600}
 .toolbar-grid{display:grid;grid-template-columns:minmax(260px,1.5fr) repeat(3,minmax(150px,1fr));gap:10px;align-items:end}
-.split{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;align-items:start}
+.split{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0;align-items:start}
 @media (max-width:1120px){.toolbar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:920px){.split{grid-template-columns:1fr;gap:20px}}
+@media (max-width:920px){.split{grid-template-columns:1fr}}
 .searchbox{position:relative}
 .searchbox svg{position:absolute;left:10px;top:50%;width:15px;height:15px;transform:translateY(-50%);
   fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;pointer-events:none}
@@ -111,10 +114,12 @@ select.sel{appearance:none;cursor:pointer;
 .clearbtn:hover{text-decoration:underline}
 
 /* ---------- lista de subitens ---------- */
-.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,140px) + 18px);
-  display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr,140px) - 74px);
-  border:1px solid var(--line);background:var(--surface)}
-@media (max-width:920px){.rail{position:static;max-height:none}}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--stick,200px) + 14px);
+  display:flex;flex-direction:column;max-height:calc(100vh - var(--stick,200px) - 70px)}
+@media (max-width:920px){
+  .rail{position:static;max-height:none;border-bottom:1px solid var(--line)}
+  .panel{border-left:0}
+}
 .count{display:flex;justify-content:space-between;gap:8px;padding:8px 11px;
   font-size:11.5px;color:var(--muted);background:var(--surface2);
   border-bottom:1px solid var(--line)}
@@ -147,8 +152,7 @@ select.sel{appearance:none;cursor:pointer;
 .empty .secondary-btn{margin-top:4px}
 
 /* ---------- cabeçalho do subitem ---------- */
-.panel{scroll-margin-top:14px;border:1px solid var(--line);background:var(--surface);
-  padding:14px 16px 16px}
+.panel{scroll-margin-top:14px;border-left:1px solid var(--line);padding:14px 16px 16px;min-width:0}
 .itemhead{padding:0 0 16px;border-bottom:1px solid var(--line)}
 .navrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .nav-actions{display:flex;align-items:center;gap:10px}
@@ -388,26 +392,6 @@ table.mx tr:last-child td,table.mx tr:last-child th{border-bottom:0}
       <button class="tab" id="tab-fluxo" role="tab" aria-selected="true" aria-controls="p-fluxo" tabindex="0" data-tab="fluxo">Consultar correlações</button>
       <button class="tab" id="tab-ref" role="tab" aria-selected="false" aria-controls="p-ref" tabindex="-1" data-tab="ref">Tabelas de apoio e fontes</button>
     </div>
-  <div class="query-toolbar" id="toolbar" aria-label="Busca e filtros da consulta">
-    <div class="toolbar-head">
-      <strong>Localizar serviço</strong>
-      <button class="clearbtn" id="clr" type="button" hidden>Limpar busca e filtros</button>
-    </div>
-    <div class="toolbar-grid">
-      <label class="field field-search" for="q">
-        <span>Buscar em toda a correlação</span>
-        <div class="searchbox">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
-          <input id="q" class="search" type="search" placeholder="Serviço, NBS, indOp, cClassTrib, CST…" autocomplete="off" aria-describedby="search-help" aria-keyshortcuts="/">
-          <kbd title="Atalho para buscar">/</kbd>
-        </div>
-        <span class="sr-only" id="search-help">Use palavras da descrição ou digite o código com ou sem pontuação.</span>
-      </label>
-      <label class="field" for="gsel"><span>Grupo da LC 116</span><select id="gsel" class="search sel"></select></label>
-      <label class="field" for="ccsel"><span>Classificação tributária</span><select id="ccsel" class="search sel"></select></label>
-      <label class="field" for="locsel"><span>Local de incidência</span><select id="locsel" class="search sel"></select></label>
-    </div>
-  </div>
   </div>
 </header>
 
@@ -415,13 +399,35 @@ table.mx tr:last-child td,table.mx tr:last-child th{border-bottom:0}
 <div class="wrap">
 
   <section id="p-fluxo" role="tabpanel" aria-labelledby="tab-fluxo">
-    <div class="split">
-      <aside class="rail">
-        <div class="count"><span>Resultados</span><strong id="cnt" aria-live="polite"></strong></div>
-        <div class="list" id="list" role="list" tabindex="0" aria-label="Subitens da LC 116"></div>
-      </aside>
-      <div class="panel" id="detail" aria-busy="true">
-        <div class="loading"><span></span>Carregando correlações…</div>
+    <div class="board">
+      <div class="query-toolbar" id="toolbar" aria-label="Busca e filtros da consulta">
+        <div class="toolbar-head">
+          <strong>Localizar serviço</strong>
+          <button class="clearbtn" id="clr" type="button" hidden>Limpar busca e filtros</button>
+        </div>
+        <div class="toolbar-grid">
+          <label class="field field-search" for="q">
+            <span>Buscar em toda a correlação</span>
+            <div class="searchbox">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+              <input id="q" class="search" type="search" placeholder="Serviço, NBS, indOp, cClassTrib, CST…" autocomplete="off" aria-describedby="search-help" aria-keyshortcuts="/">
+              <kbd title="Atalho para buscar">/</kbd>
+            </div>
+            <span class="sr-only" id="search-help">Use palavras da descrição ou digite o código com ou sem pontuação.</span>
+          </label>
+          <label class="field" for="gsel"><span>Grupo da LC 116</span><select id="gsel" class="search sel"></select></label>
+          <label class="field" for="ccsel"><span>Classificação tributária</span><select id="ccsel" class="search sel"></select></label>
+          <label class="field" for="locsel"><span>Local de incidência</span><select id="locsel" class="search sel"></select></label>
+        </div>
+      </div>
+      <div class="split">
+        <aside class="rail">
+          <div class="count"><span>Resultados</span><strong id="cnt" aria-live="polite"></strong></div>
+          <div class="list" id="list" role="list" tabindex="0" aria-label="Subitens da LC 116"></div>
+        </aside>
+        <div class="panel" id="detail" aria-busy="true">
+          <div class="loading"><span></span>Carregando correlações…</div>
+        </div>
       </div>
     </div>
   </section>
@@ -862,13 +868,23 @@ table.mx tr:last-child td,table.mx tr:last-child th{border-bottom:0}
   let wt = null;
   function syncHeader() {
     const h = document.querySelector('header.top');
-    if (h) document.documentElement.style.setProperty('--hdr', Math.round(h.getBoundingClientRect().height) + 'px');
+    if (!h) return;
+    const hdr = Math.round(h.getBoundingClientRect().height);
+    const tb = document.querySelector('.query-toolbar');
+    const alto = tb ? Math.round(tb.getBoundingClientRect().height) : 0;
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--hdr', hdr + 'px');
+    /* Onde a coluna de subitens pode encostar: cabeçalho da página mais a
+       busca, que fica presa logo abaixo dele. */
+    raiz.setProperty('--stick', (hdr + alto) + 'px');
   }
   window.addEventListener('resize', () => { clearTimeout(wt); wt = setTimeout(() => { syncHeader(); wireUp(); }, 120); });
   if ('ResizeObserver' in window) {
     const hr = new ResizeObserver(syncHeader);
-    const h = document.querySelector('header.top');
-    if (h) hr.observe(h);
+    ['header.top', '.query-toolbar'].forEach(s => {
+      const n = document.querySelector(s);
+      if (n) hr.observe(n);
+    });
   }
   syncHeader();
 
@@ -1159,7 +1175,6 @@ table.mx tr:last-child td,table.mx tr:last-child th{border-bottom:0}
         x.setAttribute('aria-selected', String(x === t));
         x.tabIndex = x === t ? 0 : -1;
       });
-      $('#toolbar').hidden = t.dataset.tab !== 'fluxo';
       $('#p-fluxo').hidden = t.dataset.tab !== 'fluxo';
       $('#p-ref').hidden = t.dataset.tab !== 'ref';
       if (t.dataset.tab === 'ref') renderRef(); else wireUp();

@@ -33,26 +33,6 @@
       <button class="tab" id="tab-fluxo" role="tab" aria-selected="true" aria-controls="p-fluxo" tabindex="0" data-tab="fluxo">Consultar correlações</button>
       <button class="tab" id="tab-ref" role="tab" aria-selected="false" aria-controls="p-ref" tabindex="-1" data-tab="ref">Tabelas de apoio e fontes</button>
     </div>
-  <div class="query-toolbar" id="toolbar" aria-label="Busca e filtros da consulta">
-    <div class="toolbar-head">
-      <strong>Localizar serviço</strong>
-      <button class="clearbtn" id="clr" type="button" hidden>Limpar busca e filtros</button>
-    </div>
-    <div class="toolbar-grid">
-      <label class="field field-search" for="q">
-        <span>Buscar em toda a correlação</span>
-        <div class="searchbox">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
-          <input id="q" class="search" type="search" placeholder="Serviço, NBS, indOp, cClassTrib, CST…" autocomplete="off" aria-describedby="search-help" aria-keyshortcuts="/">
-          <kbd title="Atalho para buscar">/</kbd>
-        </div>
-        <span class="sr-only" id="search-help">Use palavras da descrição ou digite o código com ou sem pontuação.</span>
-      </label>
-      <label class="field" for="gsel"><span>Grupo da LC 116</span><select id="gsel" class="search sel"></select></label>
-      <label class="field" for="ccsel"><span>Classificação tributária</span><select id="ccsel" class="search sel"></select></label>
-      <label class="field" for="locsel"><span>Local de incidência</span><select id="locsel" class="search sel"></select></label>
-    </div>
-  </div>
   </div>
 </header>
 
@@ -60,13 +40,35 @@
 <div class="wrap">
 
   <section id="p-fluxo" role="tabpanel" aria-labelledby="tab-fluxo">
-    <div class="split">
-      <aside class="rail">
-        <div class="count"><span>Resultados</span><strong id="cnt" aria-live="polite"></strong></div>
-        <div class="list" id="list" role="list" tabindex="0" aria-label="Subitens da LC 116"></div>
-      </aside>
-      <div class="panel" id="detail" aria-busy="true">
-        <div class="loading"><span></span>Carregando correlações…</div>
+    <div class="board">
+      <div class="query-toolbar" id="toolbar" aria-label="Busca e filtros da consulta">
+        <div class="toolbar-head">
+          <strong>Localizar serviço</strong>
+          <button class="clearbtn" id="clr" type="button" hidden>Limpar busca e filtros</button>
+        </div>
+        <div class="toolbar-grid">
+          <label class="field field-search" for="q">
+            <span>Buscar em toda a correlação</span>
+            <div class="searchbox">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+              <input id="q" class="search" type="search" placeholder="Serviço, NBS, indOp, cClassTrib, CST…" autocomplete="off" aria-describedby="search-help" aria-keyshortcuts="/">
+              <kbd title="Atalho para buscar">/</kbd>
+            </div>
+            <span class="sr-only" id="search-help">Use palavras da descrição ou digite o código com ou sem pontuação.</span>
+          </label>
+          <label class="field" for="gsel"><span>Grupo da LC 116</span><select id="gsel" class="search sel"></select></label>
+          <label class="field" for="ccsel"><span>Classificação tributária</span><select id="ccsel" class="search sel"></select></label>
+          <label class="field" for="locsel"><span>Local de incidência</span><select id="locsel" class="search sel"></select></label>
+        </div>
+      </div>
+      <div class="split">
+        <aside class="rail">
+          <div class="count"><span>Resultados</span><strong id="cnt" aria-live="polite"></strong></div>
+          <div class="list" id="list" role="list" tabindex="0" aria-label="Subitens da LC 116"></div>
+        </aside>
+        <div class="panel" id="detail" aria-busy="true">
+          <div class="loading"><span></span>Carregando correlações…</div>
+        </div>
       </div>
     </div>
   </section>
