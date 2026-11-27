@@ -31,8 +31,10 @@ img{max-width:100%}
   color-scheme:dark;
 }
 
-/* Uma medida só: todo espaçamento de estrutura da página sai daqui. */
-:root{ --sp:8px }
+/* Uma medida só, 8px. Onde precisa de mais, é múltiplo dela: a calha entre as
+   colunas do fluxo, que é onde os conectores são desenhados, e o fim da
+   página. */
+:root{ --sp:8px; --calha:calc(var(--sp) * 4); --fim:calc(var(--sp) * 4) }
 
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
@@ -74,7 +76,7 @@ h1{font-size:17px;font-weight:600}
   font-weight:500;font-size:13.5px;color:var(--muted);white-space:nowrap}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-main{padding-block:var(--sp) var(--sp)}
+main{padding-block:var(--sp) var(--fim)}
 
 /* ---------- busca e filtros ---------- */
 /* Bloco único da consulta: a busca é o cabeçalho dele e fica presa no topo
@@ -109,7 +111,7 @@ select.sel{appearance:none;cursor:pointer;
 /* ---------- lista de subitens ---------- */
 .rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--stick,200px) + var(--sp));
   display:flex;flex-direction:column;
-  max-height:calc(100vh - var(--stick,200px) - calc(var(--sp) * 2))}
+  max-height:calc(100vh - var(--stick,200px) - var(--sp) - var(--fim))}
 @media (max-width:920px){
   .rail{position:static;max-height:none;border-bottom:1px solid var(--line)}
   .panel{border-left:0}
@@ -196,10 +198,10 @@ select.sel{appearance:none;cursor:pointer;
 /* A folga é margem, não padding: os conectores são desenhados a partir da
    caixa do .flow e sairiam do lugar com padding. */
 .flow{position:relative;display:grid;grid-template-columns:minmax(230px,330px) minmax(0,1fr);
-  gap:0 var(--sp);align-items:stretch;margin:var(--sp)}
+  gap:0 var(--calha);align-items:stretch;margin:var(--sp)}
 @media (max-width:1150px){.flow{grid-template-columns:1fr;gap:var(--sp)}}
 .stage{display:flex;flex-direction:column;min-width:0}
-.blbls{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 var(--sp)}
+.blbls{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 var(--calha)}
 @media (max-width:1150px){.blbls{display:none}}
 /* Título de coluna: é o cabeçalho do fluxo, com o único filete forte da tela. */
 .stagelbl{display:flex;align-items:baseline;gap:8px;margin:0 0 var(--sp);padding-bottom:var(--sp);
@@ -222,7 +224,7 @@ select.sel{appearance:none;cursor:pointer;
 .more:hover{text-decoration:underline}
 .branches{display:flex;flex-direction:column;gap:var(--sp);flex:1;justify-content:flex-start}
 .branch{position:relative;min-width:0}
-.bgrid{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 var(--sp);align-items:start}
+.bgrid{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 var(--calha);align-items:start}
 @media (max-width:1150px){.bgrid{grid-template-columns:1fr;gap:var(--sp)}}
 .node,.cc{border:1px solid var(--line);background:var(--surface);padding:var(--sp)}
 .node .c{font-size:13.5px;font-weight:600;color:var(--ink)}
