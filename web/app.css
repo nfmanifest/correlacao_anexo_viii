@@ -181,7 +181,7 @@ select.sel{appearance:none;cursor:pointer;
 .rota{padding:20px 0 4px}
 .rota+.rota{border-top:1px solid var(--line)}
 .rotahd{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;margin-bottom:14px}
-.rotahd .n{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.rotahd .n{font-size:12.5px;color:var(--ink);font-weight:700}
 .rotahd .meta{font-size:12px;color:var(--muted)}
 .flow{position:relative;display:grid;grid-template-columns:minmax(230px,330px) minmax(0,1fr);
   gap:0 44px;align-items:stretch}
@@ -189,7 +189,11 @@ select.sel{appearance:none;cursor:pointer;
 .stage{display:flex;flex-direction:column;min-width:0}
 .blbls{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 38px}
 @media (max-width:760px){.blbls{display:none}}
-.stagelbl{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+/* Título de coluna: é o cabeçalho do fluxo, com o único filete forte da tela. */
+.stagelbl{display:flex;align-items:baseline;gap:8px;margin:0 0 11px;padding-bottom:7px;
+  border-bottom:1px solid var(--line2)}
+.stagelbl b{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.stagelbl span{font-size:11.5px;font-weight:400;color:var(--muted)}
 .mobile-stage-label{display:none}
 .nbsbox{border:1px solid var(--line);border-radius:4px;background:var(--surface);
   padding:9px 11px;display:flex;flex-direction:column;gap:8px;align-self:start}
@@ -197,13 +201,14 @@ select.sel{appearance:none;cursor:pointer;
 .nbsrow{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;align-items:baseline}
 .nbsrow .c{font-size:12px;font-weight:600;color:var(--ink)}
 .nbsrow .d{font-size:12px;color:var(--muted);line-height:1.45;overflow:hidden;
-  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;line-clamp:4}
-.nbsrow.hit .d{color:var(--ink2)}
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-clamp:2}
+/* A linha encontrada na busca abre inteira; as outras ficam em duas linhas. */
+.nbsrow.hit .d{color:var(--ink2);-webkit-line-clamp:unset;line-clamp:unset}
 .nbsrow.nocode .c{color:var(--crit);font-style:italic;font-size:11.5px}
 .more{background:none;border:0;padding:3px 0 0;cursor:pointer;color:var(--accent);font:400 12px inherit;
   text-align:left}
 .more:hover{text-decoration:underline}
-.branches{display:flex;flex-direction:column;gap:16px;flex:1;justify-content:space-around;padding-block:2px}
+.branches{display:flex;flex-direction:column;gap:18px;flex:1;justify-content:flex-start}
 .branch{position:relative;min-width:0}
 .bgrid{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 38px;align-items:start}
 @media (max-width:760px){.bgrid{grid-template-columns:1fr;gap:12px}}
@@ -222,7 +227,7 @@ select.sel{appearance:none;cursor:pointer;
 .mfoot{color:var(--muted);line-height:1.5;margin-top:7px}
 .mfoot b{color:var(--ink2);font-weight:600}
 .matrix th,.matrix td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--line)}
-.matrix th{font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.matrix th{font-size:11px;font-weight:700;color:var(--ink)}
 .matrix td{color:var(--muted)}
 .matrix td.here{color:var(--ink);font-weight:600}
 .matrix tr:last-child td{border-bottom:0}
@@ -230,8 +235,8 @@ select.sel{appearance:none;cursor:pointer;
 .cc{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;align-items:baseline;position:relative}
 .cc .c{font-size:12.5px;font-weight:600;color:var(--ink)}
 .cc .d{font-size:12px;color:var(--ink2)}
-.cc .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px;
-  font-size:11px;color:var(--muted)}
+.cc .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:7px;padding-top:6px;
+  border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 .cc .tag{white-space:nowrap}
 .cc .warn{grid-column:1/-1;margin-top:7px;font-size:11.5px;color:var(--crit);line-height:1.5}
 .cc.diverge{border-color:var(--crit)}
@@ -253,13 +258,15 @@ svg.wires circle{stroke:none;fill:var(--line2)}
   .branch + .branch::before{content:"";position:absolute;left:16px;top:0;height:14px;width:1px;background:var(--line2)}
   .bgrid > .ccs{position:relative;padding-top:16px}
   .bgrid > .ccs::before{content:"";position:absolute;left:16px;top:0;height:14px;width:1px;background:var(--line2)}
-  .mobile-stage-label{display:block;margin:0 0 7px;font-size:10.5px;letter-spacing:.07em;
-    text-transform:uppercase;color:var(--muted)}
+  .mobile-stage-label{display:flex;margin:0 0 9px;padding-bottom:6px}
+  .mobile-stage-label b{font-size:13px}
+  /* O rótulo que mora dentro do cartão vira cabeçalho dele, de borda a borda. */
+  .node>.mobile-stage-label{margin:-9px -11px 9px;padding:9px 11px 6px}
 }
 
 /* ---------- tabelas de apoio ---------- */
 .ref-intro{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:18px}
-.ref-intro h2{font-size:17px;margin:0 0 4px}
+.ref-intro h2{font-size:17px;font-weight:700;margin:0 0 4px}
 .ref-intro p{margin:0;color:var(--muted);font-size:13px}
 .ref-search{display:grid;gap:4px;min-width:min(100%,320px);color:var(--muted);font-size:11.5px}
 .ref-search input{width:100%;border:1px solid var(--line2);border-radius:5px;background:var(--surface);
@@ -268,7 +275,7 @@ svg.wires circle{stroke:none;fill:var(--line2)}
 .jump a{text-decoration:none;color:var(--muted)}
 .jump a:hover{color:var(--ink);text-decoration:underline}
 .sec{margin-bottom:34px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--hdr,140px) + 16px)}
-.sec>h2{font-size:15px;margin-bottom:4px}
+.sec>h2{font-size:16px;font-weight:700;margin-bottom:4px}
 .sec>.cap{font-size:12.5px;color:var(--muted);margin:0 0 14px;max-width:80ch}
 .ref-toggles{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:10px}
 .ref-toggle{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:12.5px;
@@ -277,8 +284,8 @@ svg.wires circle{stroke:none;fill:var(--line2)}
 .table-count{margin:0 0 9px;color:var(--muted);font-size:11.5px}
 .tblwrap{overflow-x:auto}
 table.data{border-collapse:collapse;width:100%;min-width:520px;font-size:12.5px}
-table.data th{text-align:left;font-weight:500;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--muted);padding:0 12px 7px 0;border-bottom:1px solid var(--line2)}
+table.data th{text-align:left;font-weight:700;font-size:11.5px;color:var(--ink);
+  padding:0 12px 8px 0;border-bottom:1px solid var(--line2)}
 table.data td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
 table.data tr:last-child td{border-bottom:0}
 table.data td.k,table.data td.k2,table.data td.k3{font-weight:600;color:var(--ink);white-space:nowrap}
@@ -295,8 +302,8 @@ table.data td .nota{display:block;margin-top:4px;font-size:11.5px;color:var(--cr
 .mtx{overflow-x:auto}
 table.mx{border-collapse:collapse;font-size:12.5px;min-width:430px}
 table.mx th,table.mx td{padding:8px 16px 8px 0;text-align:left;border-bottom:1px solid var(--line)}
-table.mx th{font-weight:500;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-table.mx th.rowh{color:var(--ink2);font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:600}
+table.mx th{font-weight:700;font-size:11.5px;color:var(--ink)}
+table.mx th.rowh{color:var(--ink2);font-size:12.5px;font-weight:600}
 table.mx td{color:var(--ink2);font-variant-numeric:tabular-nums}
 table.mx tr:last-child td,table.mx tr:last-child th{border-bottom:0}
 .source-card dl{margin:0}

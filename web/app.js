@@ -61,6 +61,12 @@
     'Local da entrega ou da disponibilização', 'Local do evento', 'Domicílio principal do adquirente (matriz)', 'Via explorada'];
   const INCX = D.regra10 || {};
   const SN = D.ativSN || {};
+  const stageTitle = (code, qualifier, mobile) => {
+    const h = el('h3', 'stagelbl' + (mobile ? ' mobile-stage-label' : ''));
+    h.append(el('b', null, code), el('span', null, qualifier));
+    return h;
+  };
+  const linhas = q => nf(q) + (q === 1 ? ' linha' : ' linhas');
   const snChip = code => {
     const c = el('span', 'snchip' + (code === 'IMP' ? ' imp' : ''), 'SN ' + code);
     c.title = SN[code] || '';
@@ -257,7 +263,9 @@
           const codeWrap = el('span', 'code-with-copy');
           codeWrap.append(el('span', 'c', code), copyButton(code, 'Copiar NBS ' + code));
           r.appendChild(codeWrap);
-          r.appendChild(mark(D.nbs[code] || '', query));
+          const d = mark(D.nbs[code] || '', query);
+          d.title = D.nbs[code] || '';
+          r.appendChild(d);
         }
         box.appendChild(r);
       });
@@ -276,12 +284,12 @@
     if (!b.i) {
       const g = el('div', 'gap');
       g.innerHTML = '<b>Sem indOp, sem local de incidência e sem cClassTrib.</b> É a única linha do anexo sem nenhuma correlação — linha 1348 da planilha.';
-      g.prepend(el('div', 'mobile-stage-label lbl3', 'indOp · onde incide'));
+      g.prepend(stageTitle('indOp', 'onde incide', true));
       return g;
     }
     const n = el('div', 'node');
     if (query && textMatches(b.i, query)) n.classList.add('hit');
-    n.appendChild(el('div', 'mobile-stage-label lbl3', 'indOp · onde incide'));
+    n.appendChild(stageTitle('indOp', 'onde incide', true));
     const codeWrap = el('div', 'code-with-copy');
     codeWrap.append(el('span', 'c', b.i), copyButton(b.i, 'Copiar indOp ' + b.i));
     n.appendChild(codeWrap);
@@ -443,15 +451,15 @@
 
       const flow = el('div', 'flow');
       const s2 = el('div', 'stage');
-      s2.appendChild(el('div', 'stagelbl lbl2', 'NBS · o que foi fornecido'));
+      s2.appendChild(stageTitle('NBS', 'o que foi fornecido'));
       s2.appendChild(nbsBox(rt.nbs, query));
       flow.appendChild(s2);
 
       const right = el('div', 'stage');
       const temCc = rt.r.some(b => b.c.length);
       const lbls = el('div', 'blbls');
-      lbls.appendChild(el('div', 'stagelbl lbl3', 'indOp · onde incide'));
-      if (temCc) lbls.appendChild(el('div', 'stagelbl lbl4', 'cClassTrib · como tributa'));
+      lbls.appendChild(stageTitle('indOp', 'onde incide'));
+      if (temCc) lbls.appendChild(stageTitle('cClassTrib', 'como tributa'));
       right.appendChild(lbls);
 
       const br = el('div', 'branches');
@@ -461,7 +469,7 @@
         g.appendChild(branchNode(b, query, varios));
         if (b.c.length) {
           const cl = el('div', 'ccs');
-          cl.appendChild(el('div', 'mobile-stage-label lbl4', 'cClassTrib · como tributa'));
+          cl.appendChild(stageTitle('cClassTrib', 'como tributa', true));
           b.c.forEach(c => {
             const o = D.cclass[c] || {}, n = el('div', 'cc');
             if (query && (textMatches(c, query) || textMatches(o.n, query) || textMatches(o.cst, query) || textMatches(o.art, query))) n.classList.add('hit');
@@ -599,15 +607,12 @@
       const div = (D.cclass[code] || {}).div;
       if (div) { tr.classList.add('alerta'); const nota = el('span', 'nota'); nota.textContent = div; nome.appendChild(nota); }
       const docs = el('td', 'docs');
-      if (!o.docs || !o.docs.length) { docs.appendChild(el('span', 'no', 'nenhum documento')); }
-      else if (o.nfse) { docs.textContent = o.docs.join(' · '); }
-      else {
-        docs.textContent = o.docs.join(' · ');
-        docs.appendChild(el('span', 'nota', 'Não aceito em NFS-e.'));
-      }
+      if (!o.docs || !o.docs.length) docs.appendChild(el('span', 'no', 'nenhum documento'));
+      else docs.textContent = o.docs.join(' · ');
+      if (usado && !o.nfse) docs.appendChild(el('span', 'nota', 'Usado nesta correlação, mas não aceito em NFS-e.'));
       tr.append(el('td', 'k', code), el('td', 'k2', o.cst || '—'), el('td', null, o.dcst || '—'),
                 nome, el('td', 'k2', o.art || '—'), docs,
-                el('td', 'flag' + (usado ? '' : ' off'), usado ? 'sim · ' + nf((D.cclass[code] || {}).q || 0) + ' linhas' : '—'));
+                el('td', 'flag' + (usado ? '' : ' off'), usado ? 'sim · ' + linhas((D.cclass[code] || {}).q || 0) : '—'));
       tr.dataset.usado = usado ? '1' : '0';
       tr.dataset.nfse = o.nfse ? '1' : '0';
       if (usado && !o.nfse) tr.classList.add('alerta');
