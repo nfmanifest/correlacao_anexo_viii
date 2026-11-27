@@ -7,9 +7,10 @@ versionados para que `gerar.py` rode sem download nenhum.
 | --- | --- |
 | `AnexoVIII-CorrelacaoItemNBSIndOpCClassTrib_IBSCBS_V1.02.00.xlsx` | A correlação em vigor, publicada em 26 de outubro de 2026. É a que o gerador usa. |
 | `AnexoVIII-CorrelacaoItemNBSIndOpCClassTrib_IBSCBS_V1.01.00.xlsx` | A versão anterior, de 1º de abril de 2026, mantida para comparação. |
-| `TabelaClassificacaoTributaria_IBSCBS.xlsx` | Os 154 cClassTrib com o CST, o tratamento e o artigo da LC 214/2025. |
+| `Tabela_IT_2025.002_v.1.71_-_cClassTrib.xlsx` | Os 173 cClassTrib com CST, tratamento, artigo da LC 214/2025, percentuais de redução, vigência e os indicadores por modelo de documento (NF-e, NFC-e, NFS-e, NFCom, DeRE…). Vem do Portal Nacional da **NF-e**, em Documentos → Diversos, não do portal da NFS-e. |
 
-Origem: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc>
+Origem do Anexo VIII: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc>
+Origem da tabela de classificação tributária: <https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=%2FNJarYc9nus%3D>
 
 ## Quando sair uma versão nova
 

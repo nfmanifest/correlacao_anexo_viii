@@ -108,7 +108,9 @@ O que o gerador faz com a planilha:
   `local evento` são o mesmo);
 - normaliza a caixa das descrições de item, que a planilha grava em Title Case;
 - agrupa em rotas os NBS de um subitem que compartilham os mesmos ramos indOp → cClassTrib;
-- cruza cada cClassTrib com a tabela oficial para trazer CST, tratamento e artigo da LC 214/2025;
+- cruza cada cClassTrib com a tabela oficial para trazer CST, tratamento, artigo da LC 214/2025,
+  percentuais de redução de IBS e CBS e os modelos de documento que aceitam o código;
+- confere se todo cClassTrib que a correlação usa é aceito em NFS-e pela tabela oficial;
 - publica a tabela de classificação tributária inteira, não só os códigos que a correlação usa.
 
 Nenhum dado é inventado. As lacunas da planilha continuam lacunas e aparecem marcadas em
@@ -123,6 +125,8 @@ apontou o seguinte. Rode `python3 gerar.py --validar` para reproduzir.
 | --- | --- |
 | **indOp com dois locais** | O `030101` traz "no estabelecimento do prestador" em 111 linhas e "fora do estabelecimento" em 3 (L180, L182, L184). O `070101` traz "local da entrega ou retirada do bem" em 54 e "local da prestação" em 7 (L1061 e L1368–L1373). O campo decide o município de incidência, então a divergência é material. Não existia na v1.01.00. |
 | **`COD_ATIV_SN` fora do domínio** | 82 linhas trazem o texto `IMP` numa coluna de código. O campo `cAtvSN` da DPS aceita 7 a 14 e 90, então esse valor não pode ser transportado como está. |
+| **cClassTrib sem validade em NFS-e** | O `011001` (planos de assistência funerária, subitem 25.03) e o `011005` (planos de saúde de animais domésticos, subitem 05.09) só são aceitos em **DeRE** pela tabela oficial. O Anexo VIII, que é a correlação da NFS-e, os aponta mesmo assim. São os dois casos que a imprensa especializada noticiou. |
+| **cClassTrib 200039** | O anexo traz uma redação mais estreita que a oficial — restrita a serviços e ao licenciamento ou cessão de direitos, quando a tabela fala em bens e serviços de produções artísticas, culturais, de eventos, jornalísticas e audiovisuais. Corrigido na geração. |
 | **cClassTrib 200042** | A planilha o chama de "educação desportiva (art. 141. II)", que é o nome do 200041. O correto, pela tabela oficial, é "gestão e exploração do desporto". Corrigido na geração, via `correcoes-cclasstrib.json`. |
 | **Subitem 99.01.01** | Única linha sem indOp, sem local e sem cClassTrib (L1421). Vem assim desde a v1.01.00. |
 | **7 linhas redundantes** | Repetições exatas nos subitens 12.11, 17.19 e 39.01. |
@@ -143,7 +147,7 @@ validação vinculadas a ele em produção nem no piloto RTC. Sugestões de corr
 ## Fontes
 
 - Anexo VIII — Correlação Item × NBS × IndOp × cClassTrib (IBS/CBS), v1.02.00, de 26/10/2026
-- Tabela de classificação tributária do IBS e da CBS (CST + cClassTrib)
+- Tabela de classificação tributária do IBS e da CBS — `Tabela IT 2025.002 v.1.71`, 173 códigos, do Portal Nacional da NF-e
 - Nota Técnica SE/CGNFS-e nº 009/2026, de 4 de junho de 2026
 - Cabeçalhos da lista de serviços: tabela de Código de Tributação Nacional
 

@@ -34,6 +34,14 @@ ABA_CORRELACAO = "tabela geral"
 # A aba da regra do grupo 10 mudou de nome entre a v1.01.00 e a v1.02.00.
 ABAS_REGRA = ("REGRA OP NÃO ONE_EXT", "REGRA inc. X")
 
+# Colunas de indicador por documento na tabela de classificação tributária:
+# o código só pode ser usado nos modelos marcados com 1.
+DOCUMENTOS = {
+    25: "NF-e ABI", 26: "NF-e", 27: "NFC-e", 28: "CT-e", 29: "CT-e OS", 30: "BP-e",
+    31: "BP-e TA", 32: "BP-e TM", 33: "NF3e", 34: "NFS-e", 35: "NFS-e Via", 36: "NFCom",
+    37: "NFAg", 38: "NFGas", 39: "DeRE", 40: "DIR", 41: "DUIMP",
+}
+
 # Grafias que a planilha usa para o mesmo local de incidência. "local da prestação"
 # sozinho fica à parte de propósito: na v1.02.00 ele aparece em 7 linhas de um indOp
 # cujas outras 54 trazem "local da entrega ou retirada do bem", e colapsar os dois
@@ -211,23 +219,42 @@ def ler_regra_grupo_10(caminho: Path) -> dict[str, list[str]]:
 
 
 def ler_classificacao(caminho: Path) -> dict[str, dict]:
-    aba = openpyxl.load_workbook(caminho, data_only=True).worksheets[0]
+    """Lê a tabela oficial de classificação tributária do IBS e da CBS.
+
+    Além do CST e do tratamento, traz os indicadores por documento fiscal — um
+    cClassTrib só vale nos modelos marcados com 1 —, os percentuais de redução de
+    IBS e CBS e as datas de vigência.
+    """
+    planilha = openpyxl.load_workbook(caminho, data_only=True)
+    nome_aba = next((n for n in planilha.sheetnames if n.lower().startswith("cclass")), planilha.sheetnames[0])
+    aba = planilha[nome_aba]
+
+    def pct(valor):
+        try:
+            return int(float(valor))
+        except (TypeError, ValueError):
+            return 0
+
     tabela = {}
-    for linha in aba.iter_rows(min_row=2, values_only=True):
-        cst, cst_desc, cc, cc_desc, _tipo, lc, _reducao = (list(linha) + [None] * 7)[:7]
-        chave = codigo(cc, 6)
+    for numero in range(2, aba.max_row + 1):
+        chave = codigo(aba.cell(numero, 3).value, 6)
         if not chave:
             continue
-        artigo = re.match(r"\s*(Art\.\s*\d+)", str(corrigir_mojibake(lc) or ""))
-        bruto = str(corrigir_mojibake(cc_desc) or "")
+        documentos = [
+            rotulo for coluna, rotulo in DOCUMENTOS.items()
+            if str(aba.cell(numero, coluna).value or "").strip() == "1"
+        ]
+        fim = aba.cell(numero, 23).value
         tabela[chave] = {
-            "cst": codigo(cst, 3),
-            "tratamento": texto_limpo(corrigir_mojibake(cst_desc)),
-            "nome": texto_limpo(bruto),
-            # A tabela oficial corta as descrições em 100 caracteres; nesses casos a comparação
-            # de texto é parcial e não vale como divergência.
-            "truncado": len(bruto) >= 100,
-            "artigo": artigo.group(1) if artigo else None,
+            "cst": codigo(aba.cell(numero, 1).value, 3),
+            "tratamento": texto_limpo(aba.cell(numero, 2).value),
+            "nome": texto_limpo(aba.cell(numero, 4).value),
+            "artigo": texto_limpo(aba.cell(numero, 7).value) or None,
+            "documentos": documentos,
+            "nfse": "NFS-e" in documentos,
+            "red_ibs": pct(aba.cell(numero, 11).value),
+            "red_cbs": pct(aba.cell(numero, 12).value),
+            "fim_vigencia": str(fim)[:10] if fim else None,
         }
     return tabela
 
@@ -304,7 +331,23 @@ def conferir(linhas, classificacao, fantasmas) -> list[str]:
     if fora:
         avisos.append(f"COD_ATIV_SN com valor não numérico (fora do domínio do cAtvSN): {dict(fora)}")
 
-    ausentes = sorted({l["cclass"] for l in linhas if l["cclass"]} - set(classificacao))
+    usados = {l["cclass"] for l in linhas if l["cclass"]}
+
+    # O Anexo VIII é a correlação da NFS-e, então todo cClassTrib que ele aponta
+    # precisa ser aceito nesse modelo pela tabela de classificação tributária.
+    for cc in sorted(usados & set(classificacao)):
+        ficha = classificacao[cc]
+        if not ficha["nfse"]:
+            onde = sorted({l["item"] for l in linhas if l["cclass"] == cc})
+            aceitos = ", ".join(ficha["documentos"]) or "nenhum documento"
+            avisos.append(
+                f"cClassTrib {cc} não é aceito em NFS-e, mas o anexo o usa nos subitens {onde}"
+                f"\n    aceito em: {aceitos}  ({ficha['nome'][:70]})"
+            )
+        if ficha["fim_vigencia"]:
+            avisos.append(f"cClassTrib {cc} tem vigência encerrada em {ficha['fim_vigencia']} e o anexo ainda o usa")
+
+    ausentes = sorted(usados - set(classificacao))
     if ausentes:
         avisos.append(f"cClassTrib que não existem na tabela oficial: {ausentes}")
 
@@ -312,9 +355,9 @@ def conferir(linhas, classificacao, fantasmas) -> list[str]:
         do_anexo = next(l["cclass_nome"] for l in linhas if l["cclass"] == cc)
         oficial = classificacao[cc]["nome"]
         a, b = sem_acento(do_anexo or ""), sem_acento(oficial)
-        # O anexo às vezes acrescenta a referência legal ao texto oficial; isso é
-        # detalhe a mais, não contradição.
-        if classificacao[cc]["truncado"] or a == b or a.startswith(b):
+        # Um texto que é prefixo do outro é forma curta ou referência legal a mais,
+        # não contradição. Só divergem quando nenhum contém o começo do outro.
+        if a == b or a.startswith(b) or b.startswith(a):
             continue
         if True:
             avisos.append(
@@ -342,7 +385,7 @@ def main() -> None:
     opcoes = argumentos.parse_args()
 
     fonte_anexo = achar_fonte("AnexoVIII-*.xlsx")
-    fonte_classificacao = achar_fonte("TabelaClassificacaoTributaria*.xlsx")
+    fonte_classificacao = achar_fonte("*cClassTrib*.xlsx")
     versao = re.search(r"_V(\d+\.\d+\.\d+)", fonte_anexo.name)
 
     linhas, fantasmas = ler_correlacao(fonte_anexo)
@@ -374,7 +417,13 @@ def main() -> None:
             "cst": oficial.get("cst"),
             "dcst": oficial.get("tratamento"),
             "art": oficial.get("artigo"),
+            "docs": oficial.get("documentos", []),
+            "nfse": 1 if oficial.get("nfse") else 0,
         }
+        if oficial.get("red_ibs") or oficial.get("red_cbs"):
+            reg["red"] = [oficial["red_ibs"], oficial["red_cbs"]]
+        if oficial.get("fim_vigencia"):
+            reg["fim"] = oficial["fim_vigencia"]
         if chave in correcoes:
             reg["n"] = correcoes[chave]["nome"]
             reg["div"] = correcoes[chave]["nota"]

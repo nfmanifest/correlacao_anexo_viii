@@ -102,8 +102,11 @@
 
     <div class="sec" id="s-cc">
       <h2>cClassTrib da reforma, com o CST e o tratamento de cada um</h2>
-      <p class="cap">A tabela oficial de classificação tributária do IBS e da CBS, inteira — não só os códigos que a correlação usa. A NFS-e exige o CST e o cClassTrib juntos.</p>
-      <label class="ref-toggle"><input type="checkbox" id="ccusados"> Mostrar só os que aparecem nesta correlação</label>
+      <p class="cap">A tabela oficial de classificação tributária do IBS e da CBS, inteira — não só os códigos que a correlação usa. A NFS-e exige o CST e o cClassTrib juntos, e cada código só vale nos modelos de documento marcados na coluna "Documentos".</p>
+      <div class="ref-toggles">
+        <label class="ref-toggle"><input type="checkbox" id="ccusados"> Só os que aparecem nesta correlação</label>
+        <label class="ref-toggle"><input type="checkbox" id="ccnfse"> Só os aceitos em NFS-e</label>
+      </div>
       <p class="table-count" id="cc-count" aria-live="polite"></p>
       <div class="tblwrap"><table class="data" id="cctbl"></table></div>
     </div>
@@ -122,6 +125,7 @@
         <dl>
           <div><dt>Correlação</dt><dd id="source-anexo">Anexo VIII</dd></div>
           <div><dt>Classificação tributária</dt><dd id="source-cclass">Tabela oficial de CST e cClassTrib</dd></div>
+          <div><dt>Compatibilidade por documento</dt><dd>A coluna "Documentos" vem dos indicadores por modelo da tabela oficial. Dois códigos que o anexo usa — o 011001, de planos de assistência funerária, e o 011005, de planos de saúde de animais domésticos — só são aceitos em DeRE, não em NFS-e; ambos aparecem sinalizados no fluxo e na tabela.</dd></div>
           <div><dt>Status oficial</dt><dd>O portal da NFS-e apresenta o Anexo VIII como um trabalho inicial, ainda em desenvolvimento, e informa que não há regras de negócio baseadas nele no Piloto RTC nem em Produção.</dd></div>
           <div><dt>O que mudou na v1.02.00</dt><dd>As colunas "PS onerosa" e "Adquirente no exterior" deram lugar ao enquadramento no Simples Nacional. Entraram o subitem 99.05.01, cinco indOp — três de imóvel e a família 13, de gás natural — e quatro cClassTrib, entre eles o 221001, de alíquota fixa proporcional. O local de incidência ganhou granularidade: onde antes se lia apenas "local da prestação", agora se distingue dentro e fora do estabelecimento do prestador.</dd></div>
           <div><dt>Divergências preservadas</dt><dd>Os indOp 030101 e 070101 aparecem na origem com dois locais diferentes, e o cClassTrib 200042 vem com o nome do 200041. A consulta mostra o que o anexo traz e sinaliza a divergência, sem escolher um lado.</dd></div>

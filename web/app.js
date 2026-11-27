@@ -474,8 +474,15 @@
             if (o.cst) meta.appendChild(el('span', 'tag cst', 'CST ' + o.cst));
             if (o.dcst) meta.appendChild(el('span', 'tag', o.dcst));
             if (o.art) meta.appendChild(el('span', 'tag', 'LC 214/25 · ' + o.art));
+          if (o.red) meta.appendChild(el('span', 'tag', 'Redução ' + (o.red[0] === o.red[1]
+            ? o.red[0] + '% IBS e CBS' : o.red[0] + '% IBS · ' + o.red[1] + '% CBS')));
             if (meta.children.length) n.appendChild(meta);
             if (o.div) n.appendChild(el('div', 'warn', o.div));
+          if (o.nfse === 0) {
+            n.classList.add('diverge');
+            n.appendChild(el('div', 'warn', 'A tabela oficial não aceita este cClassTrib em NFS-e — só em ' +
+              ((o.docs || []).join(', ') || 'nenhum documento') + '. O anexo o aponta mesmo assim.'));
+          }
             cl.appendChild(n);
           });
           g.appendChild(cl);
@@ -525,11 +532,12 @@
   function filterRef() {
     if (!refDone) return;
     const query = $('#refq').value.trim();
-    const filterTable = (table, count, noun, apenasUsados) => {
+    const filterTable = (table, count, noun, apenasUsados, apenasNfse) => {
       const rows = [...table.querySelectorAll('tbody tr')];
       let visible = 0;
       rows.forEach(row => {
         if (apenasUsados && row.dataset.usado === '0') { row.hidden = true; return; }
+        if (apenasNfse && row.dataset.nfse === '0') { row.hidden = true; return; }
         const show = !query || terms(query).every(term => {
           const packedTerm = compact(term);
           return row.dataset.search.includes(term) || (packedTerm && row.dataset.packed.includes(packedTerm));
@@ -539,7 +547,8 @@
       count.textContent = query ? visible + ' de ' + rows.length + ' ' + noun : rows.length + ' ' + noun;
     };
     filterTable($('#indtbl'), $('#ind-count'), 'códigos');
-    filterTable($('#cctbl'), $('#cc-count'), 'classificações', $('#ccusados') && $('#ccusados').checked);
+    filterTable($('#cctbl'), $('#cc-count'), 'classificações',
+      $('#ccusados') && $('#ccusados').checked, $('#ccnfse') && $('#ccnfse').checked);
     if ($('#sntbl')) filterTable($('#sntbl'), $('#sn-count'), 'enquadramentos');
   }
   function renderRef() {
@@ -581,7 +590,7 @@
 
     const t = $('#cctbl');
     t.innerHTML = '<thead><tr><th>cClassTrib</th><th>CST</th><th>Tratamento</th><th>Nome</th>' +
-      '<th>LC 214/25</th><th>Nesta correlação</th></tr></thead>';
+      '<th>LC 214/25</th><th>Documentos</th><th>Nesta correlação</th></tr></thead>';
     const tb = el('tbody');
     const todos = D.cclassTodos || D.cclass;
     Object.keys(todos).sort().forEach(code => {
@@ -589,10 +598,19 @@
       const nome = el('td', null, (D.cclass[code] || o).n);
       const div = (D.cclass[code] || {}).div;
       if (div) { tr.classList.add('alerta'); const nota = el('span', 'nota'); nota.textContent = div; nome.appendChild(nota); }
+      const docs = el('td', 'docs');
+      if (!o.docs || !o.docs.length) { docs.appendChild(el('span', 'no', 'nenhum documento')); }
+      else if (o.nfse) { docs.textContent = o.docs.join(' · '); }
+      else {
+        docs.textContent = o.docs.join(' · ');
+        docs.appendChild(el('span', 'nota', 'Não aceito em NFS-e.'));
+      }
       tr.append(el('td', 'k', code), el('td', 'k2', o.cst || '—'), el('td', null, o.dcst || '—'),
-                nome, el('td', 'k2', o.art || '—'),
+                nome, el('td', 'k2', o.art || '—'), docs,
                 el('td', 'flag' + (usado ? '' : ' off'), usado ? 'sim · ' + nf((D.cclass[code] || {}).q || 0) + ' linhas' : '—'));
       tr.dataset.usado = usado ? '1' : '0';
+      tr.dataset.nfse = o.nfse ? '1' : '0';
+      if (usado && !o.nfse) tr.classList.add('alerta');
       marcar(tr); tb.appendChild(tr);
     });
     t.appendChild(tb);
@@ -620,6 +638,7 @@
   }
   $('#refq').addEventListener('input', filterRef);
   if ($('#ccusados')) $('#ccusados').addEventListener('change', filterRef);
+  if ($('#ccnfse')) $('#ccnfse').addEventListener('change', filterRef);
 
   function activateTab(t, scroll = true) {
       document.querySelectorAll('.tab').forEach(x => {
