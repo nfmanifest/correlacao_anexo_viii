@@ -320,7 +320,7 @@
     let svg = flow.querySelector('svg.wires');
     if (!svg) { svg = svgEl('svg', { class: 'wires' }); flow.appendChild(svg); }
     svg.textContent = '';
-    if (window.innerWidth <= 760) return;
+    if (window.innerWidth <= 1150) return;
     const fr = flow.getBoundingClientRect();
     if (!fr.width) return;
     svg.setAttribute('viewBox', '0 0 ' + fr.width + ' ' + fr.height);
