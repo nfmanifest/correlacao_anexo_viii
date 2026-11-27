@@ -66,8 +66,7 @@ h1{font-size:17px;font-weight:600}
 .legend .t b{font-weight:600;color:var(--ink2)}
 .legend .t i{font-style:normal;color:var(--muted)}
 .legend .ar{color:var(--line2)}
-.tabs{display:flex;gap:18px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:12px}
 .tab{background:none;border:0;border-bottom:2px solid transparent;padding:7px 0 9px;cursor:pointer;
   font-weight:500;font-size:13.5px;color:var(--muted);white-space:nowrap}
 .tab:hover{color:var(--ink)}
@@ -75,7 +74,7 @@ h1{font-size:17px;font-weight:600}
 main{padding-block:22px 56px}
 
 /* ---------- busca e filtros ---------- */
-.query-toolbar{margin-bottom:18px}
+.query-toolbar{margin:0;padding:11px 0 14px;border-top:1px solid var(--line)}
 .toolbar-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:9px}
 .toolbar-head strong{font-size:12.5px;font-weight:600}
 .toolbar-grid{display:grid;grid-template-columns:minmax(260px,1.5fr) repeat(3,minmax(150px,1fr));gap:10px;align-items:end}
@@ -103,7 +102,7 @@ select.sel{appearance:none;cursor:pointer;
 
 /* ---------- lista de subitens ---------- */
 .rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,140px) + 18px);
-  display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr,140px) - 48px)}
+  display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr,140px) - 74px)}
 @media (max-width:920px){.rail{position:static;max-height:none}}
 .count{display:flex;justify-content:space-between;gap:8px;padding:0 0 7px;
   font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line)}
@@ -185,10 +184,10 @@ select.sel{appearance:none;cursor:pointer;
 .rotahd .meta{font-size:12px;color:var(--muted)}
 .flow{position:relative;display:grid;grid-template-columns:minmax(230px,330px) minmax(0,1fr);
   gap:0 44px;align-items:stretch}
-@media (max-width:760px){.flow{grid-template-columns:1fr;gap:14px}}
+@media (max-width:1150px){.flow{grid-template-columns:1fr;gap:14px}}
 .stage{display:flex;flex-direction:column;min-width:0}
 .blbls{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 38px}
-@media (max-width:760px){.blbls{display:none}}
+@media (max-width:1150px){.blbls{display:none}}
 /* Título de coluna: é o cabeçalho do fluxo, com o único filete forte da tela. */
 .stagelbl{display:flex;align-items:baseline;gap:8px;margin:0 0 11px;padding-bottom:7px;
   border-bottom:1px solid var(--line2)}
@@ -211,7 +210,7 @@ select.sel{appearance:none;cursor:pointer;
 .branches{display:flex;flex-direction:column;gap:18px;flex:1;justify-content:flex-start}
 .branch{position:relative;min-width:0}
 .bgrid{display:grid;grid-template-columns:minmax(168px,206px) minmax(0,1fr);gap:0 38px;align-items:start}
-@media (max-width:760px){.bgrid{grid-template-columns:1fr;gap:12px}}
+@media (max-width:1150px){.bgrid{grid-template-columns:1fr;gap:12px}}
 .node,.cc{border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:9px 11px}
 .node .c{font-size:13.5px;font-weight:600;color:var(--ink)}
 .node .l{font-size:12px;color:var(--ink2);margin-top:2px}
@@ -249,7 +248,7 @@ select.sel{appearance:none;cursor:pointer;
 svg.wires{position:absolute;inset:0;pointer-events:none;overflow:visible}
 svg.wires path{fill:none;stroke-width:1.2;stroke-linecap:round;stroke:var(--line2)}
 svg.wires circle{stroke:none;fill:var(--line2)}
-@media (max-width:760px){
+@media (max-width:1150px){
   svg.wires{display:none}
   .flow{gap:0}
   .stage + .stage{position:relative;padding-top:16px}
@@ -282,12 +281,12 @@ svg.wires circle{stroke:none;fill:var(--line2)}
   color:var(--ink2);cursor:pointer;user-select:none}
 .ref-toggle input{accent-color:var(--accent);width:13px;height:13px;cursor:pointer}
 .table-count{margin:0 0 9px;color:var(--muted);font-size:11.5px}
-.tblwrap{overflow-x:auto}
-table.data{border-collapse:collapse;width:100%;min-width:520px;font-size:12.5px}
+table.data{border-collapse:collapse;width:100%;font-size:12.5px}
 table.data th{text-align:left;font-weight:700;font-size:11.5px;color:var(--ink);
   padding:0 12px 8px 0;border-bottom:1px solid var(--line2)}
 table.data td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
 table.data tr:last-child td{border-bottom:0}
+
 table.data td.k,table.data td.k2,table.data td.k3{font-weight:600;color:var(--ink);white-space:nowrap}
 table.data td.w{font-weight:600;color:var(--ink);white-space:nowrap}
 table.data td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);
@@ -296,11 +295,23 @@ table.data td.flag{white-space:nowrap;color:var(--ink2)}
 table.data td.docs{color:var(--muted);font-size:11.5px;min-width:160px}
 table.data td.docs .no{color:var(--crit)}
 table.data td.flag.off{color:var(--muted)}
+/* Em tela estreita a tabela vira lista de registros: cada célula ganha o nome
+   da coluna e nada empurra a página para o lado. */
+@media (max-width:760px){
+  table.data thead{display:none}
+  table.data tbody tr{display:block;padding:9px 0;border-bottom:1px solid var(--line2)}
+  table.data tbody tr:last-child{border-bottom:0}
+  table.data td,table.data td.k,table.data td.k2,table.data td.k3,table.data td.w,
+  table.data td.num,table.data td.flag,table.data td.docs{
+    display:grid;grid-template-columns:minmax(92px,32%) minmax(0,1fr);gap:0 12px;
+    padding:2px 0;border:0;text-align:left;white-space:normal;min-width:0}
+  table.data td::before{content:attr(data-label);color:var(--muted);font-weight:600;font-size:11.5px}
+  table.data td:empty{display:none}
+}
 /* Divergência da origem: marcada pelo texto, não por um fundo colorido. */
 table.data tr.alerta td.k,table.data tr.alerta td.k3{color:var(--crit)}
 table.data td .nota{display:block;margin-top:4px;font-size:11.5px;color:var(--crit);line-height:1.5}
-.mtx{overflow-x:auto}
-table.mx{border-collapse:collapse;font-size:12.5px;min-width:430px}
+table.mx{border-collapse:collapse;width:100%;font-size:12.5px}
 table.mx th,table.mx td{padding:8px 16px 8px 0;text-align:left;border-bottom:1px solid var(--line)}
 table.mx th{font-weight:700;font-size:11.5px;color:var(--ink)}
 table.mx th.rowh{color:var(--ink2);font-size:12.5px;font-weight:600}

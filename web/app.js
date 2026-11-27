@@ -639,7 +639,18 @@
       });
       sn.appendChild(sb);
     }
+    rotularTabelas();
     filterRef();
+  }
+  /* Em tela estreita a tabela vira uma lista de registros, e cada célula
+     precisa carregar o nome da sua coluna. */
+  function rotularTabelas() {
+    document.querySelectorAll('table.data').forEach(t => {
+      const titulos = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+      t.querySelectorAll('tbody tr').forEach(tr => {
+        [...tr.children].forEach((td, i) => { if (titulos[i]) td.dataset.label = titulos[i]; });
+      });
+    });
   }
   $('#refq').addEventListener('input', filterRef);
   if ($('#ccusados')) $('#ccusados').addEventListener('change', filterRef);
@@ -650,6 +661,7 @@
         x.setAttribute('aria-selected', String(x === t));
         x.tabIndex = x === t ? 0 : -1;
       });
+      $('#toolbar').hidden = t.dataset.tab !== 'fluxo';
       $('#p-fluxo').hidden = t.dataset.tab !== 'fluxo';
       $('#p-ref').hidden = t.dataset.tab !== 'ref';
       if (t.dataset.tab === 'ref') renderRef(); else wireUp();
